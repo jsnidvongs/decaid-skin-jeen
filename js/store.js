@@ -28,11 +28,12 @@ export const S = {
 
 // The DE1 tank reads in mm. Decaid passes on the raw sensor value, and the skin turns it
 // into ml from Jeen's own measurements on their tank (2026-12-01), as raw sensor mm:
-//   500 ml = 9.2 mm, 1000 ml = 28 mm, filled to the brim = 34.9 mm.
+//   500 ml = 9.2 mm, 1000 ml = 28 mm, 1500 ml = 41.9 mm.
 // Between measured points the volume is a straight line, and past the ends it carries on
-// along the nearest segment (about 26.6 ml per mm). To refine it, add a measured point.
-export const WATER_POINTS = [[9.2, 500], [28, 1000]]; // [raw mm, ml]
-export const WATER_FULL_RAW_MM = 34.9;
+// along the nearest segment. To refine it, add a measured point.
+export const WATER_POINTS = [[9.2, 500], [28, 1000], [41.9, 1500]]; // [raw mm, ml]
+// The tank's full volume, which % full is measured against.
+export const WATER_FULL_ML = 2000;
 export function waterMl(rawMm) {
   const P = WATER_POINTS, mm = +rawMm || 0;
   let i = 0;
@@ -40,7 +41,6 @@ export function waterMl(rawMm) {
   const [[x0, y0], [x1, y1]] = [P[i], P[i + 1]];
   return Math.max(0, y0 + ((mm - x0) * (y1 - y0)) / (x1 - x0));
 }
-export const WATER_FULL_ML = waterMl(WATER_FULL_RAW_MM);
 
 export const machineState = () => (S.machine && S.machine.state && S.machine.state.state) || 'disconnected';
 export const machineSub = () => (S.machine && S.machine.state && S.machine.state.substate) || '';
