@@ -26,15 +26,21 @@ export const S = {
   lastShotId: null,
 };
 
-// The DE1 tank reads in mm. This is roughly full; used only to show a percentage.
-export const WATER_FULL_MM = 65; // Jeen's tank: 2 L at 65 mm
+// The DE1 tank reads in mm. Decaid passes on the raw sensor value (no offset added),
+// and Jeen's tank conversion below expects exactly that number.
+// Volume (ml) = mm x 22 + mm^1.52, and the tank holds 2000 ml (about 65 mm).
+export const WATER_TANK_ML = 2000;
+export function waterMl(mm) {
+  const h = Math.max(0, +mm || 0);
+  return h * 22 + Math.pow(h, 1.52);
+}
 
 export const machineState = () => (S.machine && S.machine.state && S.machine.state.state) || 'disconnected';
 export const machineSub = () => (S.machine && S.machine.state && S.machine.state.substate) || '';
 
 export function waterPct() {
   if (!S.water || S.water.currentLevel == null) return null;
-  return Math.max(0, Math.min(100, Math.round((S.water.currentLevel / WATER_FULL_MM) * 100)));
+  return Math.max(0, Math.min(100, Math.round((waterMl(S.water.currentLevel) / WATER_TANK_ML) * 100)));
 }
 // The skin warns at this level (Jeen's choice), or at the machine's own refill level if that is higher.
 export const REFILL_ALERT_MM = 8;
