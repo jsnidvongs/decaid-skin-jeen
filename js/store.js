@@ -26,15 +26,13 @@ export const S = {
   lastShotId: null,
 };
 
-// The DE1 tank reads in mm. Decaid passes on the raw sensor value. Decent's own app adds
-// 5 mm to it, because the sensor sits a few mm above the pump's uptake point, and its
-// mm-to-ml table is built on that corrected number. Jeen's formula follows the same
-// table, so the skin adds the same 5 mm before converting.
-// Volume (ml) = mm x 22 + mm^1.52, and the tank holds 2000 ml.
-export const WATER_SENSOR_OFFSET_MM = 5;
-export const WATER_TANK_ML = 2000;
+// The DE1 tank reads in mm. Decaid passes on the raw sensor value, and Jeen's formula
+// takes that number as it is (Jeen's choice, 2026-12-01):
+//   Volume (ml) = mm x 22 + mm^1.52
+// Jeen counts 1500 ml as a full tank, so that is 100%.
+export const WATER_FULL_ML = 1500;
 export function waterMl(rawMm) {
-  const h = Math.max(0, (+rawMm || 0) + WATER_SENSOR_OFFSET_MM);
+  const h = Math.max(0, +rawMm || 0);
   return h * 22 + Math.pow(h, 1.52);
 }
 
@@ -45,7 +43,8 @@ export function waterPct() {
   if (!S.water || S.water.currentLevel == null) return null;
   return waterPctOf(S.water.currentLevel);
 }
-export const waterPctOf = (rawMm) => Math.max(0, Math.min(100, Math.round((waterMl(rawMm) / WATER_TANK_ML) * 100)));
+// % full is the tank's volume as a share of the volume when filled to the brim.
+export const waterPctOf = (rawMm) => Math.max(0, Math.min(100, Math.round((waterMl(rawMm) / WATER_FULL_ML) * 100)));
 // The skin warns at this level (Jeen's choice), or at the machine's own refill level if that is higher.
 export const REFILL_ALERT_MM = 8;
 
