@@ -26,23 +26,21 @@ export const S = {
   lastShotId: null,
 };
 
-// The DE1 tank reads in mm. Decaid passes on the raw sensor value. Decent's own app adds
-// 5 mm to it, because the sensor sits a few mm above the pump's uptake point, and its
-// mm-to-ml table is built on that corrected number. Jeen's formula follows the same
-// table, so the skin adds the same 5 mm before converting.
-// Volume (ml) = mm x 22 + mm^1.52.
-// "Full" is what Jeen's own tank reads when filled to the brim: 34.9 mm raw (measured
-// 2026-12-01), which the formula puts at about 1150 ml. 0% is a sensor reading of 0 mm
-// (about 120 ml left below the sensor), and the percentage is the formula's volume
-// between those two points.
-export const WATER_SENSOR_OFFSET_MM = 5;
+// The DE1 tank reads in mm. Decaid passes on the raw sensor value, and the skin turns it
+// into ml from Jeen's own measurements on their tank (2026-12-01), as raw sensor mm:
+//   500 ml = 9.2 mm, 1000 ml = 28 mm, filled to the brim = 34.9 mm.
+// Between measured points the volume is a straight line, and past the ends it carries on
+// along the nearest segment (about 26.6 ml per mm). To refine it, add a measured point.
+export const WATER_POINTS = [[9.2, 500], [28, 1000]]; // [raw mm, ml]
 export const WATER_FULL_RAW_MM = 34.9;
 export function waterMl(rawMm) {
-  const h = Math.max(0, (+rawMm || 0) + WATER_SENSOR_OFFSET_MM);
-  return h * 22 + Math.pow(h, 1.52);
+  const P = WATER_POINTS, mm = +rawMm || 0;
+  let i = 0;
+  while (i < P.length - 2 && mm > P[i + 1][0]) i++;
+  const [[x0, y0], [x1, y1]] = [P[i], P[i + 1]];
+  return Math.max(0, y0 + ((mm - x0) * (y1 - y0)) / (x1 - x0));
 }
 export const WATER_FULL_ML = waterMl(WATER_FULL_RAW_MM);
-const WATER_EMPTY_ML = waterMl(0);
 
 export const machineState = () => (S.machine && S.machine.state && S.machine.state.state) || 'disconnected';
 export const machineSub = () => (S.machine && S.machine.state && S.machine.state.substate) || '';
@@ -51,7 +49,8 @@ export function waterPct() {
   if (!S.water || S.water.currentLevel == null) return null;
   return waterPctOf(S.water.currentLevel);
 }
-export const waterPctOf = (rawMm) => Math.max(0, Math.min(100, Math.round(((waterMl(rawMm) - WATER_EMPTY_ML) / (WATER_FULL_ML - WATER_EMPTY_ML)) * 100)));
+// % full is the tank's volume as a share of the volume when filled to the brim.
+export const waterPctOf = (rawMm) => Math.max(0, Math.min(100, Math.round((waterMl(rawMm) / WATER_FULL_ML) * 100)));
 // The skin warns at this level (Jeen's choice), or at the machine's own refill level if that is higher.
 export const REFILL_ALERT_MM = 8;
 
