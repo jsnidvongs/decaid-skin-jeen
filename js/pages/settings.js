@@ -1,5 +1,5 @@
 // Settings: the groups people actually change, backed by Decaid's API.
-import { S, patchWorkflow, refreshWorkflow, notify } from '../store.js';
+import { S, patchWorkflow, refreshWorkflow, notify, waterMl, waterPctOf } from '../store.js';
 import { api } from '../api.js';
 import { esc, icon, stepper, sw, fmt, toast, grindStepper, grindValue } from '../ui.js';
 
@@ -61,6 +61,7 @@ function rowsFor(g) {
       row('Steam flow', `${fmt.n(m.steamFlow)} ml/s`, stepper('steamFlow', '', 'Less', 'More').replace('<span></span>', '')),
       row('Flush flow, temperature, time', `${fmt.n(m.flushFlow)} ml/s · ${m.flushTemp != null ? m.flushTemp + '°' : '–'} · ${m.flushTimeout != null ? m.flushTimeout + ' s' : '–'}`),
       row('Water tank heater', m.tankTemp ? `${m.tankTemp}°` : 'Off', sw('tank', !!m.tankTemp, 'Water tank heater')),
+      row('Water in tank', D.water ? `${fmt.n(D.water.currentLevel)} mm from the sensor · about ${Math.round(waterMl(D.water.currentLevel) / 10) * 10} ml · ${waterPctOf(D.water.currentLevel)}%` : '–'),
       row('Machine asks for a refill at', D.water ? `${D.water.refillLevel} mm` : '–', stepper('refill', '', 'Lower', 'Higher').replace('<span></span>', '')),
     ];
     case 'Scale': return [
