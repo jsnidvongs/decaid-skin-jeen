@@ -1,6 +1,7 @@
 import { S, start, subscribe, machineState, waterPct, waterLow, heating } from './store.js';
 import { api, BASE } from './api.js';
 import { esc, icon, toast } from './ui.js';
+import { initSleep } from './sleep.js';
 import shot from './pages/shot.js';
 import profiles from './pages/profiles.js';
 import create from './pages/create.js';
@@ -142,5 +143,6 @@ subscribe((kind) => {
 });
 
 start();
+initSleep(root);
 renderStatus();
 go(location.hash.slice(1) || 'shot');

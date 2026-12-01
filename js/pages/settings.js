@@ -9,7 +9,7 @@ const GROUPS = [
   ['Scale', 'scale', 'Your Decent Scale stops shots at the target weight.'],
   ['Devices', 'bt', 'Machines and accessories Decaid talks to.'],
   ['Maintenance', 'wrench', 'Each one asks you to tap twice before it starts.'],
-  ['Screen and sleep', 'moon', 'Brightness and keeping the screen on.'],
+  ['Screen and sleep', 'moon', 'Brightness, and when the machine and screen sleep.'],
   ['Plugins', 'puzzle', 'Add-ons that run inside Decaid.'],
   ['About', 'info', 'Versions, and a way back to Decaid’s own screens.'],
 ];
@@ -25,7 +25,7 @@ async function load(group) {
   if (group === 'Machine') { D.machine = await get('/api/v1/machine/settings'); D.water = await get('/api/v1/machine/waterLevels'); }
   if (group === 'Scale') { D.scaleInfo = await get('/api/v1/scale/info'); D.rea = await get('/api/v1/settings'); D.wifi = await get('/api/v1/devices/wifi'); }
   if (group === 'Devices') D.devices = await get('/api/v1/devices');
-  if (group === 'Screen and sleep') { D.display = await get('/api/v1/display'); D.rea = await get('/api/v1/settings'); }
+  if (group === 'Screen and sleep') { D.display = await get('/api/v1/display'); D.rea = await get('/api/v1/settings'); D.presence = await get('/api/v1/presence/settings'); }
   if (group === 'Plugins') D.plugins = await get('/api/v1/plugins');
   if (group === 'About') { D.info = await get('/api/v1/info'); D.minfo = await get('/api/v1/machine/info'); }
   notify();
@@ -34,6 +34,16 @@ async function load(group) {
 const ctx = () => (S.workflow && S.workflow.context) || {};
 const row = (label, value, right = '') => `<div class="row row-static"><span>${label}</span><span style="display:flex;align-items:center;gap:28px"><span class="val" style="color:var(--muted)">${value}</span>${right}</span></div>`;
 const btn = (act, label, extra = '') => `<button type="button" class="line line-on" data-act="${act}" ${extra}>${label}</button>`;
+
+// Decaid's idle timer: the machine sleeps after this many minutes without a touch, and the screen goes dark with it.
+const SLEEP_STEPS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240];
+function sleepLabel() {
+  const p = D.presence;
+  if (!p) return '–';
+  if (!p.userPresenceEnabled || !p.sleepTimeoutMinutes) return 'Never';
+  const m = p.sleepTimeoutMinutes;
+  return m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`;
+}
 
 function rowsFor(g) {
   const m = D.machine || {}, rea = D.rea || {};
@@ -70,6 +80,7 @@ function rowsFor(g) {
       const d = D.display || {};
       return [
         row('Brightness', d.brightness != null ? (d.requestedBrightness === 100 ? 'Automatic' : d.brightness + '%') : '–', stepper('bright', '', 'Dimmer', 'Brighter').replace('<span></span>', '')),
+        row('Machine sleeps after', sleepLabel(), stepper('sleepafter', '', 'Sooner', 'Later').replace('<span></span>', '')),
         row('Keep the screen on', rea.keepAwake ? 'On' : 'Off', sw('awake', !!rea.keepAwake, 'Keep the screen on')),
         row('Put the machine to sleep', '', btn('sleep', 'Sleep now')),
       ];
@@ -135,6 +146,16 @@ export default {
     else if (a === 'disconnect') { await api.put('/api/v1/devices/disconnect', { deviceId: el.dataset.id }); await load('Devices'); }
     else if (a === 'maint') { const s = el.dataset.val; if (armed !== s) { armed = s; this.repaint(); return; } armed = null; await api.setState(s); toast('Started'); this.repaint(); }
     else if (a === 'bright') { const d = D.display || {}; const cur = d.requestedBrightness != null ? d.requestedBrightness : 70; D.display = await api.put('/api/v1/display/brightness', { brightness: Math.max(5, Math.min(100, cur + dir * 10)) }); notify(); }
+    else if (a === 'sleepafter') {
+      const p = D.presence || {};
+      const cur = p.userPresenceEnabled ? p.sleepTimeoutMinutes || 0 : 0;
+      const next = dir > 0 ? (SLEEP_STEPS.find((m) => m > cur) ?? SLEEP_STEPS[SLEEP_STEPS.length - 1])
+        : ([...SLEEP_STEPS].reverse().find((m) => m < cur) ?? 0);
+      const body = next ? { userPresenceEnabled: true, sleepTimeoutMinutes: next } : { userPresenceEnabled: false };
+      await api.post('/api/v1/presence/settings', body);
+      D.presence = await api.get('/api/v1/presence/settings');
+      notify();
+    }
     else if (a === 'sleep') { await api.setState('sleeping'); toast('Machine going to sleep'); }
     else if (a === 'dashboard') { if (window.decentApp && window.decentApp.exitToDashboard) window.decentApp.exitToDashboard(); else toast('Only works inside the Decaid app'); }
   },

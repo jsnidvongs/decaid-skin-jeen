@@ -69,6 +69,7 @@ let rea = { blockOnNoScale: false, stopHotWaterAtWeight: true, keepAwake: true, 
 let machineSettings = { usb: false, fan: 50, flushTemp: 88, flushFlow: 6, flushTimeout: 5, hotWaterFlow: 4, steamFlow: 1.2, tankTemp: 0, steamPurgeMode: 0 };
 let display = { wakeLockEnabled: true, wakeLockOverride: false, brightness: 70, requestedBrightness: 70, lowBatteryBrightnessActive: false, platformSupported: { brightness: true, wakeLock: true } };
 let water = { currentLevel: 36, refillLevel: 5 };
+let presence = { userPresenceEnabled: true, sleepTimeoutMinutes: 30 };
 const shots = [], steams = [];
 const kv = {};
 
@@ -262,7 +263,13 @@ function route(method, url, body) {
     case 'GET /api/v1/devices/wifi': return R(200, []);
     case 'GET /api/v1/plugins': return R(200, [{ id: 'visualizer.reaplugin', name: 'Visualizer', version: '1.4.0' }, { id: 'settings.reaplugin', name: 'Settings', version: '1.0.0' }]);
     case 'GET /api/v1/info': return R(200, { version: '0.0.0-fake', fullVersion: 'fake Decaid for testing' });
-    case 'POST /api/v1/machine/heartbeat': return R(200, { timeoutRemaining: 1800 });
+    case 'POST /api/v1/machine/heartbeat': return R(200, { timeout: presence.userPresenceEnabled ? presence.sleepTimeoutMinutes * 60 : -1 });
+    case 'GET /api/v1/presence/settings': return R(200, { ...presence, schedules: [] });
+    case 'POST /api/v1/presence/settings': {
+      if ('userPresenceEnabled' in body && typeof body.userPresenceEnabled !== 'boolean') return R(400, { error: 'userPresenceEnabled must be a boolean' });
+      if ('sleepTimeoutMinutes' in body && !Number.isInteger(body.sleepTimeoutMinutes)) return R(400, { error: 'sleepTimeoutMinutes must be an integer' });
+      merge(presence, body); presence.sleepTimeoutMinutes = Math.max(0, Math.min(240, presence.sleepTimeoutMinutes)); return R(200, presence);
+    }
     case 'GET /api/v1/grinders': return R(200, grinders);
     case 'POST /api/v1/grinders': { if (!body || !body.model) return R(400, { error: 'model is required' }); const g = { id: uid(), archived: false, settingType: 'numeric', createdAt: now(), updatedAt: now(), ...body }; grinders.push(g); return R(201, g); }
     case 'GET /api/v1/profiles': return R(200, profiles.filter((r) => r.visibility !== 'deleted'));
