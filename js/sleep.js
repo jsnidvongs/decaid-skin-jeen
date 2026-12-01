@@ -72,6 +72,11 @@ function update() {
 function onTap(ev) {
   ev.preventDefault();
   ev.stopPropagation();
+  lightUp();
+}
+// Also used when the tablet screen comes back on (power button) after Android put it to sleep:
+// app.js wakes the machine on visibilitychange, and the screen should not sit at brightness 0 meanwhile.
+function lightUp() {
   waking = Date.now();
   hide();
   setTimeout(update, WAKE_GRACE_MS + 100);
@@ -86,5 +91,8 @@ export function initSleep(root) {
   el.addEventListener('click', onTap);
   root.appendChild(el);
   subscribe(update);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && machineState() === 'sleeping') lightUp();
+  });
   update();
 }

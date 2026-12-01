@@ -81,7 +81,9 @@ function rowsFor(g) {
       return [
         row('Brightness', d.brightness != null ? (d.requestedBrightness === 100 ? 'Automatic' : d.brightness + '%') : '–', stepper('bright', '', 'Dimmer', 'Brighter').replace('<span></span>', '')),
         row('Machine sleeps after', sleepLabel(), stepper('sleepafter', '', 'Sooner', 'Later').replace('<span></span>', '')),
-        row('Keep the screen on', rea.keepAwake ? 'On' : 'Off', sw('awake', !!rea.keepAwake, 'Keep the screen on')),
+        // Decaid's keepAwake holds the screen on even while the machine sleeps. With it off, Decaid lets go
+        // when the machine sleeps and Android's own screen timeout turns the tablet off.
+        row('Tablet sleeps with the machine', rea.keepAwake === false ? 'On · uses Android’s screen timeout' : 'Off', sw('awake', rea.keepAwake === false, 'Tablet sleeps with the machine')),
         row('Put the machine to sleep', '', btn('sleep', 'Sleep now')),
       ];
     }
@@ -140,7 +142,7 @@ export default {
     else if (a === 'tare') { await api.tare(); toast('Scale tared'); }
     else if (a === 'saw') { const on = ctx().targetYield > 0; await patchWorkflow({ context: { targetYield: on ? 0 : 36 } }); }
     else if (a === 'block') await postRea({ blockOnNoScale: !(D.rea && D.rea.blockOnNoScale) });
-    else if (a === 'awake') await postRea({ keepAwake: !(D.rea && D.rea.keepAwake) });
+    else if (a === 'awake') await postRea({ keepAwake: !!(D.rea && D.rea.keepAwake === false) });
     else if (a === 'scan') { toast('Scanning for devices…'); await api.get('/api/v1/devices/scan').catch(() => null); await load('Devices'); }
     else if (a === 'connect') { await api.put('/api/v1/devices/connect', { deviceId: el.dataset.id }); await load('Devices'); }
     else if (a === 'disconnect') { await api.put('/api/v1/devices/disconnect', { deviceId: el.dataset.id }); await load('Devices'); }
