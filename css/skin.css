@@ -129,6 +129,8 @@ button.row{padding-left:16px}
 .fig{font-size:28px;line-height:1.15}
 .gone{display:none !important}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;font-size:15px;z-index:10}
+.sleep{position:fixed;inset:0;background:#000;z-index:30;display:flex;align-items:flex-end;justify-content:center;padding-bottom:48px;cursor:pointer}
+.sleep-note{color:#3a3a3a;font-size:15px;letter-spacing:.04em}
 .offline{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 120px;background:#fff;z-index:20;gap:16px}
 .offline h1{font-size:40px;font-weight:400;margin:0}
 .offline p{margin:0;font-size:16px;color:var(--muted);max-width:60ch;line-height:1.5}
