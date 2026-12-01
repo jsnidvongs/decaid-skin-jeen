@@ -26,20 +26,14 @@ export const S = {
   lastShotId: null,
 };
 
-// The DE1 tank reads in mm. Decaid passes on the raw sensor value, and the skin turns it
-// into ml from Jeen's own measurements on their tank (2026-12-01), as raw sensor mm:
-//   500 ml = 9.2 mm, 1000 ml = 28 mm, 1500 ml = 41.9 mm.
-// Between measured points the volume is a straight line, and past the ends it carries on
-// along the nearest segment. To refine it, add a measured point.
-export const WATER_POINTS = [[9.2, 500], [28, 1000], [41.9, 1500]]; // [raw mm, ml]
-// The tank's full volume, which % full is measured against.
-export const WATER_FULL_ML = 2000;
+// The DE1 tank reads in mm. Decaid passes on the raw sensor value, and Jeen's formula
+// takes that number as it is (Jeen's choice, 2026-12-01):
+//   Volume (ml) = mm x 22 + mm^1.52
+// Jeen counts 1500 ml as a full tank, so that is 100%.
+export const WATER_FULL_ML = 1500;
 export function waterMl(rawMm) {
-  const P = WATER_POINTS, mm = +rawMm || 0;
-  let i = 0;
-  while (i < P.length - 2 && mm > P[i + 1][0]) i++;
-  const [[x0, y0], [x1, y1]] = [P[i], P[i + 1]];
-  return Math.max(0, y0 + ((mm - x0) * (y1 - y0)) / (x1 - x0));
+  const h = Math.max(0, +rawMm || 0);
+  return h * 22 + Math.pow(h, 1.52);
 }
 
 export const machineState = () => (S.machine && S.machine.state && S.machine.state.state) || 'disconnected';
