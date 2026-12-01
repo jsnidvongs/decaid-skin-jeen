@@ -272,7 +272,7 @@ function route(method, url, body) {
     }
     case 'GET /api/v1/grinders': return R(200, grinders);
     case 'POST /api/v1/grinders': { if (!body || !body.model) return R(400, { error: 'model is required' }); const g = { id: uid(), archived: false, settingType: 'numeric', createdAt: now(), updatedAt: now(), ...body }; grinders.push(g); return R(201, g); }
-    case 'GET /api/v1/profiles': return R(200, profiles.filter((r) => r.visibility !== 'deleted'));
+    case 'GET /api/v1/profiles': return R(200, profiles.filter((r) => q.visibility ? r.visibility === q.visibility : r.visibility === 'visible' || (q.includeHidden === 'true' && r.visibility === 'hidden')));
     case 'POST /api/v1/profiles': { const rec = { id: hash(body.profile), profile: body.profile, parentId: body.parentId || null, visibility: 'visible', isDefault: false, createdAt: now(), updatedAt: now(), metadata: body.metadata || {} }; const i = profiles.findIndex((r) => r.id === rec.id); if (i >= 0) profiles[i] = rec; else profiles.push(rec); return R(201, rec); }
     case 'GET /api/v1/beans': return R(200, beans.filter((b) => q.includeArchived === 'true' || !b.archived));
     case 'POST /api/v1/beans': { const b = { id: uid(), archived: false, createdAt: now(), updatedAt: now(), ...body }; beans.push(b); return R(201, b); }
